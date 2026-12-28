@@ -6,7 +6,7 @@
    - Shared Modal, Toast, Clipboard, and Tab Router
    - Top-bar Allergy Card (JP + EN, Full-Screen toggle, Copy JP, waiter phrases)
    - Top-bar Alerts (deferred sorting snapshot, Browser Notification test, .ics export)
-   - PWA / Sync tab (export data.enc.json, JSON backup/import, Reset)
+   - Top-bar Sync hook & PWA / Sync tab (Google Sheet Sync + export/import + Reset)
    - Service Worker registration and bootApp()
    Zero plaintext trip data in source.
    ========================================================================== */
@@ -135,7 +135,8 @@
     return runtime.state;
   }
 
-  function saveState() {
+  function saveState(options) {
+    const opts = options || {};
     if (!runtime.state || typeof runtime.state !== 'object') return false;
     try {
       const envelope = {
@@ -146,10 +147,21 @@
       const serialized = JSON.stringify(envelope);
       localStorage.setItem(STATE_STORAGE_KEY, serialized);
       updateAlertBadge();
+      if (!opts.skipSync && global.TripSync && typeof global.TripSync.markLocalChange === 'function') {
+        global.TripSync.markLocalChange(opts.changeLabel || 'Local edit');
+      }
       return true;
     } catch (_) {
       return false;
     }
+  }
+
+  function applyRemoteState(nextState) {
+    if (!nextState || typeof nextState !== 'object') return false;
+    runtime.state = deepClone(nextState);
+    const ok = saveState({ skipSync: true });
+    renderAllModules();
+    return ok;
   }
 
   function loadStoredState() {
@@ -632,7 +644,7 @@
             alert.done = Boolean(cb.checked);
             if ('checked' in alert) alert.checked = alert.done;
 
-            if (!saveState()) {
+            if (!saveState({ changeLabel: 'Alert toggled' })) {
               alert.done = prevDone;
               if ('checked' in alert) alert.checked = prevChecked;
               cb.checked = !cb.checked;
@@ -658,7 +670,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     Tab 5: GitHub PWA / Sync (Export data.enc.json, JSON Backup/Import, Reset)
+     Tab 5: GitHub PWA / Sync (Google Sheet Sync + Export + Backup + Reset)
      ------------------------------------------------------------------------ */
   function renderSyncTab() {
     const host = qs('syncRoot');
@@ -679,7 +691,7 @@
       '<div class="view-head">' +
         '<div>' +
           '<h2 class="view-title">PWA, Vault &amp; Sync</h2>' +
-          '<p class="view-sub">Re-encrypt live edits to data.enc.json, export/import JSON backups, or reset local state</p>' +
+          '<p class="view-sub">Two-way Google Sheet sync, encrypted vault export, JSON backups &amp; local reset</p>' +
         '</div>' +
       '</div>' +
 
@@ -707,6 +719,9 @@
       '</div>' +
 
       (summaryPills ? ('<div class="row-wrap" style="margin-bottom:14px;">' + summaryPills + '</div>') : '') +
+
+      /* Card 0: Google Sheet Two-Way Sync (mounted by sync.js) */
+      '<div id="syncBridgeHost"></div>' +
 
       /* Card 1: Export Encrypted data.enc.json */
       '<section class="card">' +
@@ -756,13 +771,17 @@
           '<h3 class="card-title" style="color:var(--crimson-dark);">⚠️ Reset &amp; Session Controls</h3>' +
         '</div>' +
         '<div class="card-body">' +
-          '<p class="small" style="color:var(--crimson-dark);margin-bottom:12px;">Reset discards local browser edits and reloads the clean state from your decrypted <code>data.enc.json</code>.</p>' +
+          '<p class="small" style="color:var(--crimson-dark);margin-bottom:12px;">Reset discards local browser edits and reloads the clean state from your decrypted <code>data.enc.json</code>. Your Google Sheet sync URL/token will remain saved.</p>' +
           '<div class="row-wrap">' +
             '<button id="syncResetBtn" type="button" class="btn btn-danger-soft btn-sm">🔄 Reset Local Edits to Vault</button>' +
             '<button id="syncLockBtn" type="button" class="btn btn-danger btn-sm">🔒 Lock App Now</button>' +
           '</div>' +
         '</div>' +
       '</section>';
+
+    if (global.TripSync && typeof global.TripSync.mountPanel === 'function') {
+      global.TripSync.mountPanel(qs('syncBridgeHost'));
+    }
 
     /* Bind Sync Tab actions */
     const encForm = qs('syncEncryptForm');
@@ -840,7 +859,7 @@
 
           const prev = runtime.state;
           runtime.state = loaded.data;
-          if (!saveState()) {
+          if (!saveState({ changeLabel: 'JSON backup imported' })) {
             runtime.state = prev;
             toast('Import failed: data exceeds browser storage quota.', 'error');
             return;
@@ -859,6 +878,9 @@
         if (!runtime.vaultSnapshot) return;
         if (!window.confirm('Discard all local browser edits and restore the original decrypted data.enc.json?')) return;
         clearStoredState();
+        if (global.TripSync && typeof global.TripSync.clearPendingQueue === 'function') {
+          global.TripSync.clearPendingQueue();
+        }
         runtime.state = deepClone(runtime.vaultSnapshot);
         renderAllModules();
         toast('Local edits cleared. Restored encrypted vault snapshot.', 'success');
@@ -876,7 +898,7 @@
      ------------------------------------------------------------------------ */
   function updateHeaderFromState() {
     const st = runtime.state || {};
-    const meta = st.meta || st.trip || {};
+    const meta = st.meta || st.trip || st.tripMeta || {};
     if (dom.topbarTitle) {
       dom.topbarTitle.textContent = meta.title || st.tripTitle || 'Japan 2027';
     }
@@ -1000,6 +1022,10 @@
           : 'Vault unlocked (' + runtime.activeSlotLabel + ').',
         'success'
       );
+
+      if (global.TripSync && typeof global.TripSync.onUnlock === 'function') {
+        global.TripSync.onUnlock();
+      }
     } catch (err) {
       setLockStatus('');
       setLockError(err && err.message ? err.message : 'Unlock failed.');
@@ -1010,6 +1036,9 @@
 
   function lockApp() {
     closeModal();
+    if (global.TripSync && typeof global.TripSync.onLock === 'function') {
+      global.TripSync.onLock();
+    }
     runtime.unlocked = false;
     runtime.state = null;
     runtime.vaultSnapshot = null;
@@ -1065,6 +1094,7 @@
       allergyCardBtn: qs('allergyCardBtn'),
       alertsBtn: qs('alertsBtn'),
       alertCountBadge: qs('alertCountBadge'),
+      syncTopBtn: qs('syncTopBtn'),
       lockAppBtn: qs('lockAppBtn'),
       bottomNav: qs('bottomNav'),
 
@@ -1098,6 +1128,16 @@
       dom.alertsBtn.addEventListener('click', openAlertsModal);
     }
 
+    if (dom.syncTopBtn) {
+      dom.syncTopBtn.addEventListener('click', function () {
+        if (global.TripSync && typeof global.TripSync.handleTopBarClick === 'function') {
+          global.TripSync.handleTopBarClick();
+        } else {
+          switchTab('sync');
+        }
+      });
+    }
+
     if (dom.lockAppBtn) {
       dom.lockAppBtn.addEventListener('click', lockApp);
     }
@@ -1128,6 +1168,10 @@
       }
     });
 
+    if (global.TripSync && typeof global.TripSync.init === 'function') {
+      global.TripSync.init();
+    }
+
     registerServiceWorker();
 
     if (dom.passcodeInput) {
@@ -1140,10 +1184,12 @@
     STATE_SCHEMA_VERSION: STATE_SCHEMA_VERSION,
     getState: getState,
     saveState: saveState,
+    applyRemoteState: applyRemoteState,
     escapeHtml: escapeHtml,
     uid: uid,
     toast: toast,
     copyText: copyText,
+    downloadBlob: downloadBlob,
     openModal: openModal,
     closeModal: closeModal,
     switchTab: switchTab,

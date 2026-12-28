@@ -1,10 +1,10 @@
 /* ==========================================================================
-   Japan 2027 — Service Worker (jhb2027-v8-mod-4)
+   Japan 2027 — Service Worker (jhb2027-v8-mod-8)
    Cache-first app shell | Network-first tiles, Photon API & encrypted vault
    ========================================================================== */
 
-const CACHE_SHELL = 'jhb2027-v8-mod-7';
-const CACHE_RUNTIME = 'jhb2027-v8-mod-runtime-7';
+const CACHE_SHELL = 'jhb2027-v8-mod-8';
+const CACHE_RUNTIME = 'jhb2027-v8-mod-runtime-8';
 const RUNTIME_MAX_ENTRIES = 300;
 
 const SHELL_ASSETS = [
@@ -18,6 +18,7 @@ const SHELL_ASSETS = [
   './ui-bookings.js',
   './ui-budget.js',
   './ui-events.js',
+  './sync.js',
   './app.js'
 ];
 
