@@ -5,8 +5,9 @@
       search & filters, live Status dropdown, inline Notes, allergy warnings,
       Map / Set Exact Link / official URL)
    2. Luggage & Takkyubin (dynamic Golden Rule banner from state.hotels,
-      editable interactive checklist, Scenarios A/B/C, routing matrix,
-      station lockers, prohibited items, and carrier/option comparison)
+      editable interactive checklist with delete confirmation + Undo toast,
+      Scenarios A/B/C, routing matrix, station lockers, prohibited items,
+      and carrier/option comparison)
    Zero hardcoded trip data — all records read dynamically from state.
    ========================================================================== */
 
@@ -56,15 +57,23 @@
     }
   }
 
+  function toastUndo(msg) {
+    if (global.App && typeof global.App.toastUndo === 'function') {
+      global.App.toastUndo(msg);
+    } else {
+      toast(msg, 'success');
+    }
+  }
+
   function getState() {
     return global.App && typeof global.App.getState === 'function'
       ? global.App.getState()
       : null;
   }
 
-  function persistState() {
+  function persistState(changeLabel) {
     if (global.App && typeof global.App.saveState === 'function') {
-      return Boolean(global.App.saveState());
+      return Boolean(global.App.saveState(changeLabel ? { changeLabel: changeLabel } : undefined));
     }
     return false;
   }
@@ -561,7 +570,7 @@
             events.unshift(target);
           }
 
-          if (!persistState()) {
+          if (!persistState((isEdit ? 'Edited event: ' : 'Added event: ') + nameVal.slice(0, 36))) {
             st.events = snapshot;
             toast('Could not save event (storage quota exceeded).', 'error');
             return;
@@ -582,16 +591,17 @@
 
         if (delBtn && isEdit && foundIdx >= 0) {
           delBtn.addEventListener('click', function () {
-            if (!window.confirm('Delete "' + (ev.name || ev.title || 'this event') + '"?')) return;
+            const evName = ev.name || ev.title || 'this event';
+            if (!window.confirm('Delete "' + evName + '"?')) return;
             const removed = events.splice(foundIdx, 1);
-            if (!persistState()) {
+            if (!persistState('Deleted event: ' + evName.slice(0, 36))) {
               events.splice(foundIdx, 0, removed[0]);
               toast('Could not delete event.', 'error');
               return;
             }
             global.App.closeModal();
             render();
-            toast('Event deleted.', 'success');
+            toastUndo('Deleted "' + evName.slice(0, 36) + '".');
           });
         }
       }
@@ -645,7 +655,7 @@
             else delete st.customMapLinks[ev.id];
           }
 
-          if (!persistState()) {
+          if (!persistState('Updated map link: ' + (ev.name || ev.title || 'Event').slice(0, 32))) {
             ev.exactLink = prevExact;
             if ('mapUrl' in ev) ev.mapUrl = prevMap;
             if (hadCustomMap) {
@@ -986,6 +996,7 @@
     if (!list || idx < 0 || idx >= list.length) return;
 
     const item = list[idx];
+    const label = item && typeof item === 'object' ? (item.label || item.title || item.text || 'Checklist item') : String(item);
     if (typeof item === 'string') {
       list[idx] = { id: makeId('chk'), label: item, checked: checked };
     } else if (item && typeof item === 'object') {
@@ -998,7 +1009,7 @@
       st.takkyubinChecks[key] = checked;
     }
 
-    if (!persistState()) {
+    if (!persistState((checked ? 'Checked Takkyubin: ' : 'Unchecked Takkyubin: ') + label.slice(0, 32))) {
       toast('Could not save checklist state (storage quota exceeded).', 'error');
     }
     render();
@@ -1039,13 +1050,18 @@
           const idx = Number(btn.getAttribute('data-check-idx'));
           const list = getChecklistRef(getState());
           if (idx >= 0 && idx < list.length) {
+            const target = list[idx];
+            const label = target && typeof target === 'object'
+              ? (target.label || target.title || target.text || ('Item #' + (idx + 1)))
+              : String(target);
+            if (!window.confirm('Remove "' + label + '" from the Takkyubin checklist?')) return;
             const removed = list.splice(idx, 1);
-            if (!persistState()) {
+            if (!persistState('Removed Takkyubin: ' + label.slice(0, 34))) {
               list.splice(idx, 0, removed[0]);
               toast('Could not save change.', 'error');
             } else {
               render();
-              toast('Checklist item removed.', 'success');
+              toastUndo('Checklist item removed.');
             }
           }
         }
@@ -1079,7 +1095,7 @@
 
           const prev = ev.status;
           ev.status = target.value;
-          if (!persistState()) {
+          if (!persistState('Event status → ' + ev.status + ': ' + (ev.name || ev.title || '').slice(0, 28))) {
             ev.status = prev;
             target.value = prev || 'Planned';
             toast('Could not save event status.', 'error');
@@ -1103,7 +1119,7 @@
           const prev = ev.notes;
           ev.notes = target.value;
           if ('note' in ev) ev.note = target.value;
-          if (!persistState()) {
+          if (!persistState('Edited event notes: ' + (ev.name || ev.title || '').slice(0, 28))) {
             ev.notes = prev;
             toast('Could not save note (storage quota exceeded).', 'error');
             return;
@@ -1122,7 +1138,7 @@
         if (!text) return;
         const list = getChecklistRef(getState());
         list.push({ id: makeId('chk'), label: text, checked: false });
-        if (!persistState()) {
+        if (!persistState('Added Takkyubin: ' + text.slice(0, 34))) {
           list.pop();
           toast('Could not save item (storage quota exceeded).', 'error');
           return;

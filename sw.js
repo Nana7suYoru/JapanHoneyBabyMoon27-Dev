@@ -3,8 +3,8 @@
    Cache-first app shell | Network-first tiles, Photon API & encrypted vault
    ========================================================================== */
 
-const CACHE_SHELL = 'jhb2027-v8-mod-8';
-const CACHE_RUNTIME = 'jhb2027-v8-mod-runtime-8';
+const CACHE_SHELL = 'jhb2027-v8-mod-9';
+const CACHE_RUNTIME = 'jhb2027-v8-mod-runtime-9';
 const RUNTIME_MAX_ENTRIES = 300;
 
 const SHELL_ASSETS = [

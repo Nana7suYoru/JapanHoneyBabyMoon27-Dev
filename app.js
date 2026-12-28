@@ -2,11 +2,12 @@
    Japan 2027 — app.js
    Core application controller:
    - Versioned localStorage state manager (saveState() returns true/false)
+   - Rolling Change History & Undo stack (25 snapshots, attachment-safe)
    - Lock/Unlock flow via TripCrypto.decryptFromUrl('./data.enc.json')
-   - Shared Modal, Toast, Clipboard, and Tab Router
+   - Shared Modal, Toast (with inline Undo action), Clipboard, and Tab Router
    - Top-bar Allergy Card (JP + EN, Full-Screen toggle, Copy JP, waiter phrases)
    - Top-bar Alerts (deferred sorting snapshot, Browser Notification test, .ics export)
-   - Top-bar Sync hook & PWA / Sync tab (Google Sheet Sync + export/import + Reset)
+   - Top-bar Sync hook & PWA / Sync tab (Google Sheet Sync + History + Export + Reset)
    - Service Worker registration and bootApp()
    Zero plaintext trip data in source.
    ========================================================================== */
@@ -16,11 +17,15 @@
 
   const STATE_STORAGE_KEY = 'jhb2027_state_v8';
   const STATE_SCHEMA_VERSION = 8;
+  const HISTORY_STORAGE_KEY = 'jhb2027_history_v1';
+  const MAX_HISTORY_ENTRIES = 25;
 
   const runtime = {
     unlocked: false,
     activeTab: 'itinerary',
     state: null,
+    lastSavedState: null,
+    lastHistoryId: null,
     vaultSnapshot: null,
     activeSlotLabel: '',
     modalCleanup: null,
@@ -53,20 +58,66 @@
     return JSON.parse(JSON.stringify(obj));
   }
 
-  function toast(message, kind) {
+  function toast(message, kind, opts) {
     if (!dom.toastHost || !message) return;
+    const options = opts || {};
+    const hasAction = Boolean(options.actionLabel && typeof options.onAction === 'function');
+    const duration = Number(options.duration || (hasAction ? 6500 : 3200));
+
     const el = document.createElement('div');
     el.className = 'toast' + (kind ? ' is-' + kind : '');
-    el.textContent = String(message);
+
+    if (hasAction) {
+      el.style.display = 'flex';
+      el.style.alignItems = 'center';
+      el.style.justifyContent = 'space-between';
+      el.style.gap = '10px';
+      el.style.pointerEvents = 'auto';
+
+      const msgSpan = document.createElement('span');
+      msgSpan.textContent = String(message);
+      el.appendChild(msgSpan);
+
+      const actBtn = document.createElement('button');
+      actBtn.type = 'button';
+      actBtn.className = 'btn btn-secondary btn-xs';
+      actBtn.style.flexShrink = '0';
+      actBtn.style.pointerEvents = 'auto';
+      actBtn.textContent = String(options.actionLabel);
+      actBtn.addEventListener('click', function () {
+        el.remove();
+        try { options.onAction(); } catch (_) {}
+      });
+      el.appendChild(actBtn);
+    } else {
+      el.textContent = String(message);
+    }
+
     dom.toastHost.appendChild(el);
 
     setTimeout(function () {
+      if (!el.parentNode) return;
       el.style.opacity = '0';
       el.style.transition = 'opacity 0.2s ease';
       setTimeout(function () {
-        el.remove();
+        if (el.parentNode) el.remove();
       }, 220);
-    }, 3200);
+    }, duration);
+  }
+
+  function toastUndo(message, historyId) {
+    const targetId = historyId || runtime.lastHistoryId;
+    if (!targetId) {
+      toast(message, 'success');
+      return;
+    }
+    toast(message, 'success', {
+      actionLabel: '↩️ Undo',
+      duration: 6500,
+      onAction: function () {
+        restoreHistory(targetId);
+      }
+    });
   }
 
   function copyText(text, successMsg) {
@@ -127,6 +178,186 @@
     return (bytes / 1048576).toFixed(2) + ' MB';
   }
 
+  function formatHistoryTime(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return String(iso);
+    return d.toLocaleString([], {
+      day: '2-digit',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit'
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     Rolling Change History & Undo Stack (stored separately from vault state)
+     Strips heavy attachment dataUrls so history never hits storage quota.
+     ------------------------------------------------------------------------ */
+  function stripHeavyData(stateObj) {
+    const copy = deepClone(stateObj);
+    if (Array.isArray(copy.days)) {
+      for (let i = 0; i < copy.days.length; i += 1) {
+        const stops = copy.days[i] && copy.days[i].stops;
+        if (!Array.isArray(stops)) continue;
+        for (let j = 0; j < stops.length; j += 1) {
+          if (stops[j] && Array.isArray(stops[j].attachments) && stops[j].attachments.length) {
+            delete stops[j].attachments;
+          }
+        }
+      }
+    }
+    return copy;
+  }
+
+  function collectStopAttachments(stateObj) {
+    const map = new Map();
+    if (!stateObj || !Array.isArray(stateObj.days)) return map;
+    for (let i = 0; i < stateObj.days.length; i += 1) {
+      const stops = stateObj.days[i] && stateObj.days[i].stops;
+      if (!Array.isArray(stops)) continue;
+      for (let j = 0; j < stops.length; j += 1) {
+        const st = stops[j];
+        if (st && st.id && Array.isArray(st.attachments) && st.attachments.length) {
+          map.set(String(st.id), deepClone(st.attachments));
+        }
+      }
+    }
+    return map;
+  }
+
+  function reapplyStopAttachments(stateObj, attMap) {
+    if (!stateObj || !Array.isArray(stateObj.days) || !attMap || !attMap.size) return;
+    for (let i = 0; i < stateObj.days.length; i += 1) {
+      const stops = stateObj.days[i] && stateObj.days[i].stops;
+      if (!Array.isArray(stops)) continue;
+      for (let j = 0; j < stops.length; j += 1) {
+        const st = stops[j];
+        if (st && st.id && attMap.has(String(st.id))) {
+          st.attachments = attMap.get(String(st.id));
+        }
+      }
+    }
+  }
+
+  function detectChangeLabel(prev, next) {
+    if (!prev || !next) return 'Local edit';
+    try {
+      const pLug = JSON.stringify([prev.luggageData, prev.takkyubinChecks]);
+      const nLug = JSON.stringify([next.luggageData, next.takkyubinChecks]);
+      if (pLug !== nLug) return 'Updated Luggage / Takkyubin';
+
+      const pEv = Array.isArray(prev.events) ? prev.events : [];
+      const nEv = Array.isArray(next.events) ? next.events : [];
+      if (JSON.stringify(pEv) !== JSON.stringify(nEv)) {
+        if (nEv.length > pEv.length) return 'Added Event';
+        if (nEv.length < pEv.length) return 'Deleted Event';
+        return 'Updated Event';
+      }
+
+      if (JSON.stringify(prev.alerts) !== JSON.stringify(next.alerts)) return 'Updated Alerts';
+
+      const pExp = Array.isArray(prev.onTripExpenses) ? prev.onTripExpenses : [];
+      const nExp = Array.isArray(next.onTripExpenses) ? next.onTripExpenses : [];
+      if (JSON.stringify(pExp) !== JSON.stringify(nExp)) {
+        if (nExp.length > pExp.length) return 'Logged On-Trip Expense';
+        if (nExp.length < pExp.length) return 'Deleted On-Trip Expense';
+        return 'Updated On-Trip Expense';
+      }
+
+      if (JSON.stringify(prev.budgetItems) !== JSON.stringify(next.budgetItems)) return 'Updated Budget Item';
+      if (JSON.stringify(prev.days) !== JSON.stringify(next.days)) return 'Updated Itinerary Stop';
+      if (JSON.stringify(prev.hotels) !== JSON.stringify(next.hotels) ||
+          JSON.stringify(prev.customMapLinks) !== JSON.stringify(next.customMapLinks)) {
+        return 'Updated Booking / Map Link';
+      }
+    } catch (_) {}
+    return 'Local edit';
+  }
+
+  function loadHistory() {
+    try {
+      const raw = localStorage.getItem(HISTORY_STORAGE_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function saveHistory(list) {
+    let items = Array.isArray(list) ? list.slice(0, MAX_HISTORY_ENTRIES) : [];
+    while (items.length >= 0) {
+      try {
+        localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(items));
+        return true;
+      } catch (_) {
+        if (items.length <= 1) return false;
+        items = items.slice(0, Math.floor(items.length / 2));
+      }
+    }
+    return false;
+  }
+
+  function pushHistorySnapshot(prevState, label) {
+    if (!prevState || typeof prevState !== 'object') return null;
+    const entry = {
+      id: uid('hist'),
+      at: new Date().toISOString(),
+      label: String(label || 'Local edit'),
+      snapshot: stripHeavyData(prevState)
+    };
+    const list = loadHistory();
+    list.unshift(entry);
+    if (list.length > MAX_HISTORY_ENTRIES) {
+      list.length = MAX_HISTORY_ENTRIES;
+    }
+    if (saveHistory(list)) {
+      runtime.lastHistoryId = entry.id;
+      return entry.id;
+    }
+    return null;
+  }
+
+  function restoreHistory(historyId) {
+    const list = loadHistory();
+    const entry = list.find(function (item) { return item && item.id === historyId; });
+    if (!entry || !entry.snapshot) {
+      toast('History snapshot no longer available.', 'warn');
+      return false;
+    }
+
+    const attMap = collectStopAttachments(runtime.state);
+    const restored = deepClone(entry.snapshot);
+    reapplyStopAttachments(restored, attMap);
+
+    const prev = runtime.state;
+    runtime.state = restored;
+    if (!saveState({ changeLabel: 'Undid: ' + entry.label })) {
+      runtime.state = prev;
+      toast('Could not restore snapshot (storage quota exceeded).', 'error');
+      return false;
+    }
+
+    renderAllModules();
+    toast('Restored state from before "' + entry.label + '".', 'success');
+    return true;
+  }
+
+  function clearHistory() {
+    try {
+      localStorage.removeItem(HISTORY_STORAGE_KEY);
+    } catch (_) {}
+    runtime.lastHistoryId = null;
+    if (runtime.activeTab === 'sync') renderSyncTab();
+  }
+
+  function getLastHistoryId() {
+    return runtime.lastHistoryId;
+  }
+
   /* ------------------------------------------------------------------------
      Versioned localStorage State Manager
      saveState() strictly returns true on success, false on QuotaExceededError
@@ -146,9 +377,16 @@
       };
       const serialized = JSON.stringify(envelope);
       localStorage.setItem(STATE_STORAGE_KEY, serialized);
+
+      const label = opts.changeLabel || detectChangeLabel(runtime.lastSavedState, runtime.state);
+      if (!opts.skipHistory && runtime.lastSavedState) {
+        pushHistorySnapshot(runtime.lastSavedState, label);
+      }
+      runtime.lastSavedState = deepClone(runtime.state);
+
       updateAlertBadge();
       if (!opts.skipSync && global.TripSync && typeof global.TripSync.markLocalChange === 'function') {
-        global.TripSync.markLocalChange(opts.changeLabel || 'Local edit');
+        global.TripSync.markLocalChange(label);
       }
       return true;
     } catch (_) {
@@ -159,7 +397,7 @@
   function applyRemoteState(nextState) {
     if (!nextState || typeof nextState !== 'object') return false;
     runtime.state = deepClone(nextState);
-    const ok = saveState({ skipSync: true });
+    const ok = saveState({ skipSync: true, changeLabel: 'Synced from Google Sheet' });
     renderAllModules();
     return ok;
   }
@@ -644,7 +882,7 @@
             alert.done = Boolean(cb.checked);
             if ('checked' in alert) alert.checked = alert.done;
 
-            if (!saveState({ changeLabel: 'Alert toggled' })) {
+            if (!saveState({ changeLabel: 'Toggled alert: ' + (alert.title || 'Reminder').slice(0, 36) })) {
               alert.done = prevDone;
               if ('checked' in alert) alert.checked = prevChecked;
               cb.checked = !cb.checked;
@@ -670,8 +908,46 @@
   }
 
   /* ------------------------------------------------------------------------
-     Tab 5: GitHub PWA / Sync (Google Sheet Sync + Export + Backup + Reset)
+     Tab 5: GitHub PWA / Sync (Google Sheet Sync + History + Export + Reset)
      ------------------------------------------------------------------------ */
+  function renderHistoryCardHtml() {
+    const history = loadHistory();
+    let bodyInner = '';
+
+    if (!history.length) {
+      bodyInner = '<p class="small muted">No local edits recorded yet. Every edit automatically saves a restorable snapshot here (up to ' + MAX_HISTORY_ENTRIES + ' steps).</p>';
+    } else {
+      const rows = history.map(function (entry) {
+        return (
+          '<div class="row-between" style="gap:10px;padding:8px 0;border-bottom:1px solid var(--border);">' +
+            '<div style="min-width:0;">' +
+              '<div style="font-weight:700;font-size:0.86rem;">' + escapeHtml(entry.label || 'Local edit') + '</div>' +
+              '<div class="small muted">Before edit · ' + escapeHtml(formatHistoryTime(entry.at)) + '</div>' +
+            '</div>' +
+            '<button type="button" class="btn btn-soft btn-xs" data-restore-hist="' + escapeHtml(entry.id) + '" style="flex-shrink:0;">↩️ Restore</button>' +
+          '</div>'
+        );
+      }).join('');
+
+      bodyInner =
+        '<p class="small muted" style="margin-bottom:8px;">Tap <strong>Restore</strong> on any change to roll back to the state immediately before that edit. Photos/PDFs attached to stops are preserved.</p>' +
+        '<div style="max-height:280px;overflow:auto;">' + rows + '</div>' +
+        '<div class="row-wrap" style="margin-top:10px;">' +
+          '<button type="button" id="syncClearHistBtn" class="btn btn-ghost btn-xs">🗑️ Clear History</button>' +
+        '</div>';
+    }
+
+    return (
+      '<section class="card">' +
+        '<div class="card-head">' +
+          '<h3 class="card-title">🕒 Change History &amp; Undo</h3>' +
+          '<span class="pill pill-indigo">' + history.length + ' / ' + MAX_HISTORY_ENTRIES + '</span>' +
+        '</div>' +
+        '<div class="card-body">' + bodyInner + '</div>' +
+      '</section>'
+    );
+  }
+
   function renderSyncTab() {
     const host = qs('syncRoot');
     if (!host) return;
@@ -691,7 +967,7 @@
       '<div class="view-head">' +
         '<div>' +
           '<h2 class="view-title">PWA, Vault &amp; Sync</h2>' +
-          '<p class="view-sub">Two-way Google Sheet sync, encrypted vault export, JSON backups &amp; local reset</p>' +
+          '<p class="view-sub">Two-way Google Sheet sync, change history undo, encrypted vault export &amp; backups</p>' +
         '</div>' +
       '</div>' +
 
@@ -722,6 +998,9 @@
 
       /* Card 0: Google Sheet Two-Way Sync (mounted by sync.js) */
       '<div id="syncBridgeHost"></div>' +
+
+      /* Card 0.5: Change History & Undo */
+      renderHistoryCardHtml() +
 
       /* Card 1: Export Encrypted data.enc.json */
       '<section class="card">' +
@@ -781,6 +1060,27 @@
 
     if (global.TripSync && typeof global.TripSync.mountPanel === 'function') {
       global.TripSync.mountPanel(qs('syncBridgeHost'));
+    }
+
+    /* Bind Change History buttons */
+    host.querySelectorAll('[data-restore-hist]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const hid = btn.getAttribute('data-restore-hist');
+        if (!hid) return;
+        if (!window.confirm('Restore trip data to this earlier snapshot? Your current state will also be saved in history so you can undo if needed.')) {
+          return;
+        }
+        restoreHistory(hid);
+      });
+    });
+
+    const clearHistBtn = qs('syncClearHistBtn');
+    if (clearHistBtn) {
+      clearHistBtn.addEventListener('click', function () {
+        if (!window.confirm('Clear all saved Change History snapshots on this device?')) return;
+        clearHistory();
+        toast('Change history cleared.', 'success');
+      });
     }
 
     /* Bind Sync Tab actions */
@@ -859,7 +1159,7 @@
 
           const prev = runtime.state;
           runtime.state = loaded.data;
-          if (!saveState({ changeLabel: 'JSON backup imported' })) {
+          if (!saveState({ changeLabel: 'Imported JSON backup' })) {
             runtime.state = prev;
             toast('Import failed: data exceeds browser storage quota.', 'error');
             return;
@@ -877,13 +1177,17 @@
       resetBtn.addEventListener('click', function () {
         if (!runtime.vaultSnapshot) return;
         if (!window.confirm('Discard all local browser edits and restore the original decrypted data.enc.json?')) return;
+        if (runtime.state) {
+          pushHistorySnapshot(runtime.state, 'Reset Local Edits to Vault');
+        }
         clearStoredState();
         if (global.TripSync && typeof global.TripSync.clearPendingQueue === 'function') {
           global.TripSync.clearPendingQueue();
         }
         runtime.state = deepClone(runtime.vaultSnapshot);
+        runtime.lastSavedState = deepClone(runtime.state);
         renderAllModules();
-        toast('Local edits cleared. Restored encrypted vault snapshot.', 'success');
+        toastUndo('Restored encrypted vault snapshot.', runtime.lastHistoryId);
       });
     }
 
@@ -1007,6 +1311,7 @@
 
       const stored = loadStoredState();
       runtime.state = stored ? stored.data : deepClone(unlocked.data);
+      runtime.lastSavedState = deepClone(runtime.state);
       runtime.unlocked = true;
 
       if (dom.lockScreen) dom.lockScreen.classList.add('hidden');
@@ -1041,6 +1346,7 @@
     }
     runtime.unlocked = false;
     runtime.state = null;
+    runtime.lastSavedState = null;
     runtime.vaultSnapshot = null;
     runtime.activeSlotLabel = '';
 
@@ -1185,9 +1491,14 @@
     getState: getState,
     saveState: saveState,
     applyRemoteState: applyRemoteState,
+    getHistory: loadHistory,
+    getLastHistoryId: getLastHistoryId,
+    restoreHistory: restoreHistory,
+    clearHistory: clearHistory,
     escapeHtml: escapeHtml,
     uid: uid,
     toast: toast,
+    toastUndo: toastUndo,
     copyText: copyText,
     downloadBlob: downloadBlob,
     openModal: openModal,
