@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#3730A3" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Japan 2027 — Travel Vault</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='38' fill='%233730A3'/%3E%3Cpath d='M96 36v120M36 96h120M54 54l84 84M138 54l-84 84' stroke='%23FFFFFF' stroke-width='10' stroke-linecap='round'/%3E%3Ccircle cx='96' cy='96' r='14' fill='%23DC2626' stroke='%23FFFFFF' stroke-width='5'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Encrypted Lock Screen -->
+  <section id="lockScreen" class="lock-screen" aria-labelledby="lockTitle">
+    <div class="lock-card">
+      <div class="lock-logo" aria-hidden="true">❄️</div>
+      <h1 id="lockTitle" class="lock-title">Japan 2027 Vault</h1>
+      <p class="lock-sub">Enter either passcode to decrypt your offline itinerary and bookings.</p>
+      <div class="lock-badges">
+        <span class="lock-badge">AES-256-GCM</span>
+        <span class="lock-badge">PBKDF2 200k</span>
+        <span class="lock-badge">Offline PWA</span>
+      </div>
+
+      <form id="unlockForm" class="lock-form" novalidate>
+        <div>
+          <label class="lock-label" for="passcodeInput">Passcode</label>
+          <div class="lock-input-wrap">
+            <input
+              id="passcodeInput"
+              class="lock-input"
+              type="password"
+              autocomplete="current-password"
+              placeholder="Enter passcode"
+              required
+            />
+            <button
+              id="togglePasscodeBtn"
+              class="lock-toggle-pw"
+              type="button"
+              aria-label="Show or hide passcode"
+              title="Show or hide passcode"
+            >👁️</button>
+          </div>
+        </div>
+
+        <button id="unlockBtn" class="lock-btn" type="submit">🔓 Unlock Trip Data</button>
+
+        <div id="lockError" class="lock-error hidden" role="alert"></div>
+        <div id="lockStatus" class="lock-status" aria-live="polite"></div>
+      </form>
+
+      <p class="lock-meta">
+        Zero plaintext trip details are stored in application source files. All records decrypt locally in memory on your device.
+      </p>
+    </div>
+  </section>
+
+  <!-- Main Unlocked Application Shell -->
+  <div id="appShell" class="app-shell hidden">
+    <header class="topbar">
+      <div class="topbar-brand">
+        <div id="topbarTitle" class="topbar-title">Japan 2027</div>
+        <div id="topbarSub" class="topbar-sub">Offline Itinerary &amp; Vault</div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="allergyCardBtn" class="tbtn tbtn-allergy" type="button" title="Show Japanese Allergy Card">
+          <span aria-hidden="true">🇯🇵</span>
+          <span class="tbtn-label">Allergy Card</span>
+        </button>
+
+        <button id="alertsBtn" class="tbtn" type="button" title="Trip Alerts &amp; Deadlines">
+          <span aria-hidden="true">🔔</span>
+          <span class="tbtn-label">Alerts</span>
+          <span id="alertCountBadge" class="alert-count" data-count="0"></span>
+        </button>
+
+        <button id="lockAppBtn" class="tbtn" type="button" title="Lock Vault">
+          <span aria-hidden="true">🔒</span>
+          <span class="tbtn-label">Lock</span>
+        </button>
+      </div>
+    </header>
+
+    <main id="appMain" class="app-main">
+      <!-- Tab 1: Itinerary & Hybrid Map -->
+      <section id="view-itinerary" class="view active" data-view="itinerary" aria-label="Itinerary">
+        <div class="day-strip-wrap">
+          <button
+            id="dayScrollLeft"
+            class="day-scroll-btn"
+            type="button"
+            aria-label="Scroll days left"
+          >‹</button>
+          <div id="dayStrip" class="day-strip" role="tablist" aria-label="Trip days"></div>
+          <button
+            id="dayScrollRight"
+            class="day-scroll-btn"
+            type="button"
+            aria-label="Scroll days right"
+          >›</button>
+        </div>
+
+        <div class="itin-toolbar">
+          <div class="view-toggle" role="group" aria-label="Mobile view switcher">
+            <button id="mobileListBtn" class="view-toggle-btn active" type="button" data-mode="list">📋 List</button>
+            <button id="mobileMapBtn" class="view-toggle-btn" type="button" data-mode="map">🗺️ Map</button>
+          </div>
+
+          <div class="row-wrap">
+            <button id="addStopBtn" class="btn btn-primary btn-sm" type="button">+ Add Stop</button>
+          </div>
+        </div>
+
+        <div id="itinLayout" class="itin-layout mode-list">
+          <div class="itin-list-col">
+            <div id="dayHero" class="day-hero"></div>
+            <div id="stopList" class="stop-list"></div>
+          </div>
+
+          <aside class="itin-map-col" aria-label="Route map">
+            <div id="mapPanel" class="map-panel">
+              <div class="map-toolbar">
+                <div class="map-toolbar-group">
+                  <button id="mapModeToggleBtn" class="map-mode-btn" type="button">🗺️ Offline SVG Map</button>
+                  <span id="mapStatus" class="map-status is-loading">Checking map…</span>
+                </div>
+                <div class="map-toolbar-group">
+                  <button id="mapFitBtn" class="btn btn-secondary btn-xs" type="button">Fit Route</button>
+                </div>
+              </div>
+
+              <div id="mapStage" class="map-stage">
+                <div id="mapLeafletHost" class="map-host hidden" aria-label="Interactive street map"></div>
+                <div id="mapSvgHost" class="map-host" aria-label="Offline Japan route map"></div>
+
+                <div class="map-svg-controls" aria-label="Map zoom controls">
+                  <button id="svgZoomInBtn" class="map-zoom-btn" type="button" aria-label="Zoom in">+</button>
+                  <button id="svgZoomOutBtn" class="map-zoom-btn" type="button" aria-label="Zoom out">−</button>
+                  <button id="svgResetBtn" class="map-zoom-btn" type="button" aria-label="Reset map zoom">⟲</button>
+                </div>
+
+                <div id="mapLegend" class="map-legend">Tap any numbered pin to inspect</div>
+                <div id="mapPopup" class="map-popup hidden" role="dialog" aria-live="polite"></div>
+                <div id="mapEmpty" class="map-empty hidden">No coordinates mapped for this day yet.</div>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- Tab 2: Flights, Rail, Hotels, Insurance & Guidelines -->
+      <section id="view-bookings" class="view" data-view="bookings" aria-label="Bookings">
+        <div id="bookingsRoot"></div>
+      </section>
+
+      <!-- Tab 3: Budget, FX & Expense Tracker -->
+      <section id="view-budget" class="view" data-view="budget" aria-label="Budget">
+        <div id="budgetRoot"></div>
+      </section>
+
+      <!-- Tab 4: Events Directory & Luggage / Takkyubin -->
+      <section id="view-events" class="view" data-view="events" aria-label="Events and Luggage">
+        <div id="eventsRoot"></div>
+      </section>
+
+      <!-- Tab 5: PWA Sync, Encrypted Export & Backup -->
+      <section id="view-sync" class="view" data-view="sync" aria-label="PWA and Sync">
+        <div id="syncRoot"></div>
+      </section>
+    </main>
+
+    <!-- Persistent Bottom Navigation -->
+    <nav id="bottomNav" class="bnav" aria-label="Primary navigation">
+      <button class="bnav-btn active" type="button" data-tab="itinerary" aria-current="page">
+        <span class="bnav-ico" aria-hidden="true">🗓️</span>
+        <span class="bnav-lbl">Itinerary</span>
+      </button>
+      <button class="bnav-btn" type="button" data-tab="bookings">
+        <span class="bnav-ico" aria-hidden="true">✈️</span>
+        <span class="bnav-lbl">Bookings</span>
+      </button>
+      <button class="bnav-btn" type="button" data-tab="budget">
+        <span class="bnav-ico" aria-hidden="true">💴</span>
+        <span class="bnav-lbl">Budget</span>
+      </button>
+      <button class="bnav-btn" type="button" data-tab="events">
+        <span class="bnav-ico" aria-hidden="true">🎟️</span>
+        <span class="bnav-lbl">Events</span>
+      </button>
+      <button class="bnav-btn" type="button" data-tab="sync">
+        <span class="bnav-ico" aria-hidden="true">⚙️</span>
+        <span class="bnav-lbl">PWA / Sync</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Shared Modal Sheet / Dialog -->
+  <div id="modalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div id="modalDialog" class="modal">
+      <div id="modalHead" class="modal-head">
+        <h2 id="modalTitle" class="modal-title">Details</h2>
+        <div class="modal-head-actions">
+          <div id="modalHeadActions" class="row"></div>
+          <button id="modalCloseBtn" class="modal-close" type="button" aria-label="Close modal">✕</button>
+        </div>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+      <div id="modalFoot" class="modal-foot hidden"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Host -->
+  <div id="toastHost" class="toast-host" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="./crypto.js" defer></script>
+  <script src="./map.js" defer></script>
+  <script src="./ui-itinerary.js" defer></script>
+  <script src="./ui-bookings.js" defer></script>
+  <script src="./ui-budget.js" defer></script>
+  <script src="./ui-events.js" defer></script>
+  <script src="./app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+{
+  "name": "Japan 2027 — Travel Vault",
+  "short_name": "Japan 2027",
+  "description": "Encrypted offline-first travel itinerary, hybrid map, budget, and bookings vault.",
+  "id": "./index.html",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F4F6F9",
+  "theme_color": "#3730A3",
+  "lang": "en",
+  "categories": ["travel", "productivity"],
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='38' fill='%233730A3'/%3E%3Ccircle cx='96' cy='96' r='54' fill='none' stroke='%23E0E7FF' stroke-width='8' opacity='0.28'/%3E%3Cpath d='M96 36v120M36 96h120M54 54l84 84M138 54l-84 84' stroke='%23FFFFFF' stroke-width='10' stroke-linecap='round'/%3E%3Cpath d='M96 52l12-12M96 52L84 40M96 140l12 12M96 140l-12 12M52 96L40 84M52 96l-12 12M140 96l12-12M140 96l12 12' stroke='%23FFFFFF' stroke-width='7' stroke-linecap='round'/%3E%3Ccircle cx='96' cy='96' r='14' fill='%23DC2626' stroke='%23FFFFFF' stroke-width='5'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' fill='%233730A3'/%3E%3Ccircle cx='256' cy='256' r='140' fill='none' stroke='%23E0E7FF' stroke-width='18' opacity='0.28'/%3E%3Cpath d='M256 106v300M106 256h300M150 150l212 212M362 150L150 362' stroke='%23FFFFFF' stroke-width='24' stroke-linecap='round'/%3E%3Cpath d='M256 142l28-28M256 142l-28-28M256 370l28 28M256 370l-28 28M142 256l-28-28M142 256l-28 28M370 256l28-28M370 256l28 28' stroke='%23FFFFFF' stroke-width='16' stroke-linecap='round'/%3E%3Ccircle cx='256' cy='256' r='34' fill='%23DC2626' stroke='%23FFFFFF' stroke-width='12'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
