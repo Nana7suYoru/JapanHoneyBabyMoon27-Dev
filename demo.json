@@ -1,0 +1,544 @@
+{
+  "meta": {
+    "title": "Japan Winter 2027 (Demo)",
+    "dates": "Winter 2027 · Interactive Sandbox",
+    "travelers": "Dean & Jade"
+  },
+  "exchangeRateJpyToAud": 100.0,
+  "allergyCard": {
+    "title": "🇯🇵 Allergy & Dietary Card (Demo)",
+    "jp": "ピーナッツとナッツ類のアレルギーがあります。料理やソースに入っていないか確認をお願いします。",
+    "en": "DEMO EXAMPLE: I have a peanut and tree nut allergy. Please check whether this dish or sauce contains any nuts.",
+    "items": [
+      { "jp": "ピーナッツ", "en": "Peanuts" },
+      { "jp": "ナッツ類（アーモンド・くるみ等）", "en": "Tree Nuts" }
+    ],
+    "note": "Demo Mode sample card — real dietary details are stored only in the encrypted vault.",
+    "waiterPhrases": [
+      {
+        "jp": "これにナッツやピーナッツオイルは入っていますか？",
+        "romaji": "Kore ni nattsu ya piinattsu oiru wa haitte imasu ka?",
+        "en": "Does this dish contain nuts or peanut oil?"
+      },
+      {
+        "jp": "抜いて作ることはできますか？",
+        "romaji": "Nuite tsukuru koto wa dekimasu ka?",
+        "en": "Is it possible to prepare this without them?"
+      }
+    ]
+  },
+  "days": [
+    {
+      "day": 1,
+      "date": "Day 1",
+      "shortDate": "Winter · 01",
+      "weekday": "Sample",
+      "city": "Kanazawa & Shirakawa-go",
+      "title": "Hokuriku Snow Country & Historic Tea District",
+      "hotel": "Kanazawa Machiya Stay (Demo)",
+      "summary": "Arrive in Kanazawa, stroll the preserved wooden teahouses of Higashi Chaya, and take a scenic bus into the thatched-roof snow village of Shirakawa-go.",
+      "stops": [
+        {
+          "id": "demo-st-1",
+          "title": "Higashi Chaya Historic District",
+          "time": "10:30",
+          "category": "Sightseeing",
+          "address": "Higashiyama, Kanazawa, Ishikawa",
+          "lat": 36.5724,
+          "lng": 136.6669,
+          "status": "Planned",
+          "notes": "Morning walk through traditional gold-leaf shops and wooden teahouses before the midday tour buses arrive.",
+          "tip": "Try the famous gold-leaf soft serve ice cream along the main lane.",
+          "urgent": false,
+          "done": true,
+          "attachments": []
+        },
+        {
+          "id": "demo-st-2",
+          "title": "Shirakawa-go Gassho-zukuri Village",
+          "time": "14:00",
+          "category": "Sightseeing",
+          "address": "Ogimachi, Shirakawa, Gifu",
+          "lat": 36.2578,
+          "lng": 136.9063,
+          "status": "Confirmed",
+          "bookingRef": "DEMO-BUS-402",
+          "notes": "UNESCO World Heritage thatched-roof farmhouses in winter snow. Head up to the Shiroyama viewpoint before dusk.",
+          "urgent": true,
+          "done": false,
+          "attachments": []
+        }
+      ]
+    },
+    {
+      "day": 2,
+      "date": "Day 2",
+      "shortDate": "Winter · 02",
+      "weekday": "Sample",
+      "city": "Nagasaki",
+      "title": "Harbor Views & Nagasaki Lantern Festival",
+      "hotel": "Nagasaki Harbor Hotel (Demo)",
+      "summary": "Explore Nagasaki's hillside heritage district by day, then head to Shinchi Chinatown for the annual Lantern Festival lighting ceremony.",
+      "stops": [
+        {
+          "id": "demo-st-3",
+          "title": "Glover Garden & Oura Hill",
+          "time": "13:00",
+          "category": "Sightseeing",
+          "address": "Minamiyamatemachi, Nagasaki",
+          "lat": 32.7343,
+          "lng": 129.8693,
+          "status": "Planned",
+          "notes": "Take the outdoor escalators to the top first and walk downhill for sweeping harbor views.",
+          "urgent": false,
+          "done": false,
+          "attachments": []
+        },
+        {
+          "id": "demo-st-4",
+          "title": "Nagasaki Lantern Festival & Mask Show",
+          "time": "17:30",
+          "category": "Festival",
+          "address": "Shinchi Chinatown, Nagasaki",
+          "lat": 32.7419,
+          "lng": 129.8744,
+          "status": "Confirmed",
+          "bookingRef": "DEMO-LNT-889",
+          "notes": "Over 15,000 lanterns illuminating Shinchi Chinatown and Minato Park, followed by the traditional face-changing mask performance.",
+          "urgent": true,
+          "done": false,
+          "attachments": []
+        }
+      ]
+    },
+    {
+      "day": 3,
+      "date": "Day 3",
+      "shortDate": "Winter · 03",
+      "weekday": "Sample",
+      "city": "Fukuoka",
+      "title": "Hakata Cafes, Ramen & Pop-Culture Stops",
+      "hotel": "Hakata Station Hotel (Demo)",
+      "summary": "Relaxed city day around Hakata and Canal City with themed cafe reservations and evening street-stall exploring.",
+      "stops": [
+        {
+          "id": "demo-st-5",
+          "title": "Canal City Hakata & Themed Cafe",
+          "time": "12:00",
+          "category": "Food",
+          "address": "Sumiyoshi, Hakata-ku, Fukuoka",
+          "lat": 33.5898,
+          "lng": 130.4108,
+          "status": "Confirmed",
+          "bookingRef": "DEMO-CAFE-114",
+          "notes": "Timed entry for themed dessert menu and limited pop-up merch.",
+          "urgent": true,
+          "done": false,
+          "attachments": []
+        },
+        {
+          "id": "demo-st-6",
+          "title": "Nakasu Riverside Walk & Ramen",
+          "time": "19:00",
+          "category": "Food",
+          "address": "Nakasu, Hakata-ku, Fukuoka",
+          "lat": 33.5919,
+          "lng": 130.4057,
+          "status": "Planned",
+          "notes": "Evening stroll along the illuminated riverfront and tonkotsu ramen dinner.",
+          "urgent": false,
+          "done": false,
+          "attachments": []
+        }
+      ]
+    },
+    {
+      "day": 4,
+      "date": "Day 4",
+      "shortDate": "Winter · 04",
+      "weekday": "Sample",
+      "city": "Sapporo",
+      "title": "Hokkaido Snow Festival & Soup Curry",
+      "hotel": "Odori Park Stay (Demo)",
+      "luggage": "Forward main suitcases to Tokyo (Takkyubin)",
+      "summary": "Spend the day wandering the giant snow sculptures along Odori Park before warming up with Hokkaido soup curry.",
+      "stops": [
+        {
+          "id": "demo-st-7",
+          "title": "Odori Park Snow Festival",
+          "time": "10:00",
+          "category": "Festival",
+          "address": "Odorinishi, Chuo-ku, Sapporo",
+          "lat": 43.0597,
+          "lng": 141.3469,
+          "status": "Planned",
+          "notes": "Walk west-to-east from the TV Tower through the snow and ice sculptures. Revisit after sunset for projection mapping.",
+          "tip": "Wear slip-on ice cleats on packed snow sidewalks.",
+          "urgent": false,
+          "done": false,
+          "attachments": []
+        },
+        {
+          "id": "demo-st-8",
+          "title": "Sapporo Soup Curry Dinner",
+          "time": "18:30",
+          "category": "Food",
+          "address": "Susukino, Chuo-ku, Sapporo",
+          "lat": 43.0555,
+          "lng": 141.3533,
+          "status": "Planned",
+          "notes": "Warm spiced broth with roasted Hokkaido winter vegetables.",
+          "urgent": false,
+          "done": false,
+          "attachments": []
+        }
+      ]
+    },
+    {
+      "day": 5,
+      "date": "Day 5",
+      "shortDate": "Winter · 05",
+      "weekday": "Sample",
+      "city": "Hirosaki & Tohoku",
+      "title": "Snow Castle & TOHOKU EMOTION Restaurant Train",
+      "hotel": "Hirosaki Ryokan (Demo)",
+      "summary": "Winter morning at Hirosaki Castle Park followed by a scenic coastal rail lunch aboard the TOHOKU EMOTION dining train.",
+      "stops": [
+        {
+          "id": "demo-st-9",
+          "title": "Hirosaki Castle Snow Park",
+          "time": "09:00",
+          "category": "Sightseeing",
+          "address": "Shimoshiroganecho, Hirosaki, Aomori",
+          "lat": 40.6075,
+          "lng": 140.4641,
+          "status": "Planned",
+          "notes": "Snow-covered castle moat and pine trees; quiet morning walk before heading to Hachinohe.",
+          "urgent": false,
+          "done": false,
+          "attachments": []
+        },
+        {
+          "id": "demo-st-10",
+          "title": "TOHOKU EMOTION Coastal Dining Train",
+          "time": "11:05",
+          "category": "Transit",
+          "address": "Hachinohe Station, Aomori",
+          "lat": 40.5094,
+          "lng": 141.4314,
+          "status": "Confirmed",
+          "bookingRef": "DEMO-JR-7721",
+          "notes": "Round-trip gourmet dining train along the Pacific coastline with live open-kitchen lunch outbound and dessert buffet on the return.",
+          "urgent": true,
+          "done": false,
+          "attachments": []
+        }
+      ]
+    },
+    {
+      "day": 6,
+      "date": "Day 6",
+      "shortDate": "Winter · 06",
+      "weekday": "Sample",
+      "city": "Tokyo",
+      "title": "Kyobashi Art Exhibition, Yurakucho & Akihabara",
+      "hotel": "Akihabara Boutique Hotel (Demo)",
+      "summary": "Final city stretch in Tokyo: morning themed cafe, afternoon original artwork exhibition in Kyobashi, and evening shopping in Akihabara.",
+      "stops": [
+        {
+          "id": "demo-st-11",
+          "title": "Yurakucho Themed Pop-Up Cafe",
+          "time": "11:45",
+          "category": "Food",
+          "address": "Yurakucho, Chiyoda-ku, Tokyo",
+          "lat": 35.6746,
+          "lng": 139.7634,
+          "status": "Confirmed",
+          "bookingRef": "DEMO-LOT-509",
+          "notes": "Arrive 10 minutes early for QR ticket check-in (demo booking code).",
+          "urgent": true,
+          "done": false,
+          "attachments": []
+        },
+        {
+          "id": "demo-st-12",
+          "title": "Creative Museum Tokyo — Art Exhibition",
+          "time": "14:30",
+          "category": "Exhibition",
+          "address": "Kyobashi, Chuo-ku, Tokyo",
+          "lat": 35.6786,
+          "lng": 139.7711,
+          "status": "Confirmed",
+          "bookingRef": "DEMO-EXH-330",
+          "notes": "Original manga & trading card artwork exhibition with commemorative gallery shop.",
+          "urgent": true,
+          "done": false,
+          "attachments": []
+        },
+        {
+          "id": "demo-st-13",
+          "title": "Akihabara Collectibles & Arcade Evening",
+          "time": "17:30",
+          "category": "Shopping",
+          "address": "Sotokanda, Chiyoda-ku, Tokyo",
+          "lat": 35.6984,
+          "lng": 139.7731,
+          "status": "Planned",
+          "notes": "Browse retro game shops, figure stores, and grab dinner nearby.",
+          "urgent": false,
+          "done": false,
+          "attachments": []
+        }
+      ]
+    }
+  ],
+  "hotels": [
+    {
+      "id": "demo-h1",
+      "name": "Kanazawa Machiya Stay (Demo)",
+      "city": "Kanazawa",
+      "checkIn": "Night 1",
+      "checkOut": "Night 2",
+      "confirmation": "DEMO-HTL-101",
+      "status": "Confirmed",
+      "address": "Kanazawa, Ishikawa",
+      "notes": "Refundable rate with breakfast included."
+    },
+    {
+      "id": "demo-h2",
+      "name": "Nagasaki Harbor Hotel (Demo)",
+      "city": "Nagasaki",
+      "checkIn": "Night 2",
+      "checkOut": "Night 3",
+      "confirmation": "DEMO-HTL-204",
+      "status": "Confirmed",
+      "address": "Onouemachi, Nagasaki",
+      "notes": "Harbor-view king room near Nagasaki Station."
+    },
+    {
+      "id": "demo-h3",
+      "name": "Odori Park Stay (Demo)",
+      "city": "Sapporo",
+      "checkIn": "Night 4",
+      "checkOut": "Night 5",
+      "confirmation": "DEMO-HTL-309",
+      "status": "Confirmed",
+      "address": "Chuo-ku, Sapporo, Hokkaido",
+      "notes": "In-room washer/dryer; Takkyubin luggage drop-off at front desk."
+    },
+    {
+      "id": "demo-h4",
+      "name": "Akihabara Boutique Hotel (Demo)",
+      "city": "Tokyo",
+      "checkIn": "Night 6",
+      "checkOut": "Night 9",
+      "confirmation": "DEMO-HTL-415",
+      "status": "Confirmed",
+      "address": "Chiyoda-ku, Tokyo",
+      "notes": "Spacious studio suite; forwarded suitcases waiting on arrival."
+    }
+  ],
+  "flights": [
+    {
+      "id": "demo-f1",
+      "code": "DM 880",
+      "route": "SYD → HND",
+      "date": "Outbound",
+      "depTime": "21:30",
+      "arrTime": "05:05+1",
+      "seat": "14A / 14B (Demo)",
+      "meal": "Standard (Demo)",
+      "confirmation": "DEMO-PNR-9A1",
+      "status": "Confirmed",
+      "notes": "Overnight international leg into Tokyo Haneda."
+    },
+    {
+      "id": "demo-f2",
+      "code": "DM 280",
+      "route": "CTS → AOJ",
+      "date": "Mid-Trip",
+      "depTime": "10:15",
+      "arrTime": "11:05",
+      "seat": "08C / 08D (Demo)",
+      "meal": "N/A",
+      "confirmation": "DEMO-PNR-4B7",
+      "status": "Confirmed",
+      "notes": "Short regional hop from Sapporo to Aomori."
+    },
+    {
+      "id": "demo-f3",
+      "code": "DM 879",
+      "route": "HND → SYD",
+      "date": "Return",
+      "depTime": "22:00",
+      "arrTime": "09:45+1",
+      "seat": "22H / 22K (Demo)",
+      "meal": "Pre-ordered (Demo)",
+      "confirmation": "DEMO-PNR-9A1",
+      "status": "Confirmed",
+      "notes": "Return overnight flight home."
+    }
+  ],
+  "rails": [
+    {
+      "id": "demo-r1",
+      "name": "TOHOKU EMOTION Restaurant Train",
+      "route": "Hachinohe ⇄ Kuji",
+      "date": "Day 5",
+      "depTime": "11:05",
+      "arrTime": "16:05",
+      "seat": "Car 2 Private Compartment (Demo)",
+      "confirmation": "DEMO-JR-7721",
+      "status": "Confirmed",
+      "notes": "Coastal lunch outbound + dessert buffet return."
+    }
+  ],
+  "budgetItems": [
+    {
+      "id": "demo-b1",
+      "name": "Multi-City Flights (Demo)",
+      "category": "Flights",
+      "amount": 3200,
+      "currency": "AUD",
+      "status": "Prepaid",
+      "paid": true,
+      "notes": "Sample prepaid airfare total."
+    },
+    {
+      "id": "demo-b2",
+      "name": "Hotels & Ryokans (Demo)",
+      "category": "Hotels",
+      "amount": 280000,
+      "currency": "JPY",
+      "status": "Pay at Hotel",
+      "paid": false,
+      "notes": "Sample flexible pay-on-arrival balance."
+    },
+    {
+      "id": "demo-b3",
+      "name": "TOHOKU EMOTION Dining Train",
+      "category": "Transit",
+      "amount": 28000,
+      "currency": "JPY",
+      "status": "Prepaid",
+      "paid": true,
+      "notes": "Round-trip package for two (sample)."
+    },
+    {
+      "id": "demo-b4",
+      "name": "Exhibitions & Festival Tickets",
+      "category": "Activities",
+      "amount": 18000,
+      "currency": "JPY",
+      "status": "Prepaid",
+      "paid": true,
+      "notes": "Lantern Festival seating + Tokyo museum tickets."
+    }
+  ],
+  "onTripExpenses": [
+    {
+      "id": "demo-e1",
+      "date": "Day 1",
+      "item": "Gold-Leaf Soft Serve & Matcha",
+      "category": "Food",
+      "amount": 2400,
+      "currency": "JPY",
+      "notes": "Higashi Chaya sample expense — try adding your own!"
+    },
+    {
+      "id": "demo-e2",
+      "date": "Day 3",
+      "item": "Hakata Tonkotsu Ramen",
+      "category": "Food",
+      "amount": 3100,
+      "currency": "JPY",
+      "notes": "Two bowls + gyoza."
+    }
+  ],
+  "events": [
+    {
+      "id": "demo-ev1",
+      "name": "Nagasaki Lantern Festival & Mask Show",
+      "city": "Nagasaki",
+      "category": "Festival",
+      "runDates": "Winter 2027",
+      "venue": "Shinchi Chinatown",
+      "booking": "Reserved Seats (Demo)",
+      "status": "Confirmed",
+      "notes": "Demo ref: DEMO-LNT-889. Evening lighting ceremony.",
+      "url": ""
+    },
+    {
+      "id": "demo-ev2",
+      "name": "Creative Museum Tokyo — Art Exhibition",
+      "city": "Tokyo",
+      "category": "Exhibition",
+      "runDates": "Winter 2027",
+      "venue": "Kyobashi",
+      "booking": "Timed Ticket",
+      "status": "Confirmed",
+      "notes": "Demo ref: DEMO-EXH-330.",
+      "url": ""
+    },
+    {
+      "id": "demo-ev3",
+      "name": "Yurakucho Themed Pop-Up Cafe",
+      "city": "Tokyo",
+      "category": "Pop-Up Cafe",
+      "runDates": "Winter 2027",
+      "venue": "Yurakucho",
+      "booking": "Lottery Won (Demo)",
+      "status": "Confirmed",
+      "notes": "Demo ref: DEMO-LOT-509.",
+      "url": ""
+    },
+    {
+      "id": "demo-ev4",
+      "name": "Sapporo Odori Snow Festival",
+      "city": "Sapporo",
+      "category": "Festival",
+      "runDates": "Winter 2027",
+      "venue": "Odori Park",
+      "booking": "Free Entry",
+      "status": "Planned",
+      "notes": "Visit both morning and evening for illuminations.",
+      "url": ""
+    }
+  ],
+  "alerts": [
+    {
+      "id": "demo-al1",
+      "title": "Forward large suitcases from Sapporo to Tokyo",
+      "date": "2027-02-09",
+      "notes": "Drop off at hotel front desk before 10:00 AM for 2-day Takkyubin delivery.",
+      "urgent": true,
+      "done": false
+    },
+    {
+      "id": "demo-al2",
+      "title": "Check in 10 mins early for Tokyo Pop-Up Cafe",
+      "date": "2027-02-13",
+      "notes": "Have demo QR confirmation ready.",
+      "urgent": false,
+      "done": false
+    },
+    {
+      "id": "demo-al3",
+      "title": "Activate Japan eSIM before boarding",
+      "date": "2027-02-01",
+      "notes": "Sample completed alert (moves to bottom).",
+      "urgent": false,
+      "done": true
+    }
+  ],
+  "luggageData": {
+    "checklist": [
+      { "id": "demo-l1", "text": "Waterproof snow boots & slip-on ice cleats", "sub": "For Shirakawa-go, Sapporo & Hirosaki", "checked": true },
+      { "id": "demo-l2", "text": "IC Card (Suica / ICOCA) topped up on phone", "sub": "Works across JR, subways & konbini", "checked": true },
+      { "id": "demo-l3", "text": "Portable power bank & USB-C cable", "sub": "Cold weather drains phone batteries faster", "checked": false },
+      { "id": "demo-l4", "text": "Packable tote bag for Tokyo souvenirs", "sub": "Handy for Akihabara & museum shops", "checked": false }
+    ]
+  },
+  "takkyubinChecks": {},
+  "customMapLinks": {}
+}

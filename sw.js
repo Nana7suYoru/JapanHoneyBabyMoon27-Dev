@@ -1,10 +1,10 @@
 /* ==========================================================================
-   Japan 2027 — Service Worker (jhb2027-v8-mod-8)
-   Cache-first app shell | Network-first tiles, Photon API & encrypted vault
+   Japan 2027 — Service Worker (jhb2027-v8-mod-14)
+   Cache-first app shell | Network-first vector tiles, Photon API & vault
    ========================================================================== */
 
-const CACHE_SHELL = 'jhb2027-v8-mod-9';
-const CACHE_RUNTIME = 'jhb2027-v8-mod-runtime-9';
+const CACHE_SHELL = 'jhb2027-v8-mod-14';
+const CACHE_RUNTIME = 'jhb2027-v8-mod-runtime-14';
 const RUNTIME_MAX_ENTRIES = 300;
 
 const SHELL_ASSETS = [
@@ -19,12 +19,15 @@ const SHELL_ASSETS = [
   './ui-budget.js',
   './ui-events.js',
   './sync.js',
+  './ui-assistant.js',
   './app.js'
 ];
 
 function isMapTileOrApi(url) {
   const host = url.hostname.toLowerCase();
   return (
+    host === 'tiles.openfreemap.org' ||
+    host.endsWith('.openfreemap.org') ||
     host === 'tile.openstreetmap.org' ||
     host.endsWith('.tile.openstreetmap.org') ||
     host === 'photon.komoot.io' ||
@@ -37,6 +40,13 @@ function isEncryptedVault(url) {
   return (
     url.origin === self.location.origin &&
     url.pathname.endsWith('/data.enc.json')
+  );
+}
+
+function isDemoJson(url) {
+  return (
+    url.origin === self.location.origin &&
+    url.pathname.endsWith('/demo.json')
   );
 }
 
@@ -151,6 +161,11 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
+
+  if (isDemoJson(url)) {
+    event.respondWith(fetch(request));
+    return;
+  }
 
   if (isEncryptedVault(url)) {
     event.respondWith(networkFirst(request, CACHE_RUNTIME, 0, './data.enc.json'));
